@@ -1,0 +1,444 @@
+%\documentclass[a4paper]{article}
+%\usepackage{geometry}
+%\geometry{a4paper,scale=0.8}
+\documentclass[10pt]{article}
+\usepackage{ctex}
+\usepackage{indentfirst}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage[a4paper, total={6in, 8.65in}]{geometry}
+\usepackage[fleqn]{amsmath}
+\usepackage{parskip}
+\usepackage{listings}
+\usepackage{fancyhdr}
+
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+
+% 设置页眉
+\fancyhead[L]{2026年秋季}
+\fancyhead[C]{机器学习}
+\fancyhead[R]{作业三}
+
+
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{multicol}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+
+% 定义Python代码风格
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,     
+    captionpos=b,        
+    keepspaces=true,     
+    numbers=left,        
+    numbersep=5pt,       
+    showspaces=false,    showstringspaces=false,
+    showtabs=false,      
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+\begin{document}
+
+\textbf{\color{blue} \Large 姓名：闵振昌 \ \ \ 学号：241880334 \ \ \ \today}
+
+
+
+\section*{一. (20 points) 激活函数与梯度传播}
+
+激活函数是神经网络的重要组成部分。请回答以下问题：
+
+\begin{enumerate}
+    \item 若一个多层全连接神经网络的所有层均不使用激活函数，
+    每层仅进行仿射变换
+    \[\mathbf{h}^{(l)}=\mathbf{W}^{(l)}\mathbf{h}^{(l-1)}+\mathbf{b}^{(l)},\]
+    请说明为什么增加网络层数仍不能使其表示非线性映射。
+    可用两层网络的公式进行说明。（4 points）
+
+    \item Sigmoid 函数定义为
+    \begin{equation}
+        \sigma(x)=\frac{1}{1+e^{-x}}.
+    \end{equation}
+    请画出其示意图，求其导数及导数的最大值，
+    并结合链式法则解释：为什么在深层网络的隐层中使用
+    Sigmoid 函数容易出现梯度消失？（8 points）
+
+    \item ReLU 函数定义为
+    \begin{equation}
+        f(x)=\max(0,x).
+    \end{equation}
+    请画出其示意图并计算导数
+    （导数不存在时请指出）。
+    与 Sigmoid 相比，ReLU 在梯度传播方面有何优点？
+    如果某个神经元对所有训练样本的激活前输入均为负数，
+    其输出和梯度会出现什么现象？这会如何影响训练？
+    （8 points）
+\end{enumerate}
+
+% \textbf{\large 解:}
+
+\textbf{\large 解:}
+
+\subsection*{1.}
+将第一层的输出代入第二层，得到
+\[
+\begin{aligned}
+\mathbf h^{(2)}
+&=\mathbf W^{(2)}(\mathbf W^{(1)}\mathbf h^{(0)}+\mathbf b^{(1)})
+  +\mathbf b^{(2)}\\
+&=(\mathbf W^{(2)}\mathbf W^{(1)})\mathbf h^{(0)}
+  +\bigl(\mathbf W^{(2)}\mathbf b^{(1)}+\mathbf b^{(2)}\bigr).
+\end{aligned}
+\]
+右边仍是关于输入的一个仿射变换。任意两个仿射变换的复合也是仿射变换，由此逐层归纳，任意深度的此类网络都能合并为 $\mathbf W_{\mathrm{eff}}\mathbf h^{(0)}+\mathbf b_{\mathrm{eff}}$，所以加深网络仍无法表示非线性映射。
+
+\subsection*{2.}
+对 Sigmoid 求导可得
+\[
+\sigma'(x)=\frac{e^{-x}}{(1+e^{-x})^2}
+=\sigma(x)\bigl(1-\sigma(x)\bigr)
+=\frac14-\bigl(\sigma(x)-\tfrac12\bigr)^2.
+\]
+所以导数最大值为 $1/4$，在 $\sigma(x)=1/2$，即 $x=0$ 时取到。$|x|$ 很大时，函数接近两端的饱和值，导数接近 $0$。
+
+令 $\mathbf z^{(l)}=\mathbf W^{(l)}\mathbf h^{(l-1)}+\mathbf b^{(l)}$，并令
+$D^{(l)}=\operatorname{diag}(\sigma'(z_j^{(l)}))$。反向传播时，每经过一层，梯度就左乘
+$({\mathbf W}^{(l)})^\top D^{(l)}$。跨越 $k$ 个 Sigmoid 隐层时，梯度范数放缩因子至多为
+$\prod_l(\|\mathbf W^{(l)}\|_2/4)$。当各层权重的谱范数有共同上界 $s<4$ 时，该上界以 $(s/4)^k$ 衰减。即使权重大小不同，连续经过多个饱和单元时，链式乘积中的小导数也容易使靠近输入层的梯度变得很小。
+
+\subsection*{3.}
+\[
+f'(x)=
+\begin{cases}
+0,&x<0,\\
+1,&x>0.
+\end{cases}
+\]
+$x=0$ 时左导数为 $0$、右导数为 $1$，所以导数不存在，代码中取反传系数为 $0$。在 $x>0$ 的路径上，ReLU 的导数为 $1$，梯度经过激活函数时不会衰减，因而比 Sigmoid 更利于传播，梯度的大小仍取决于权重矩阵和所经过的激活状态。
+
+若某个神经元对所有训练样本都有 $z<0$，其输出和局部导数均为 $0$，该批数据给其入边权重和偏置的梯度均为 $0$，出边权重也收不到来自它的梯度。这就是 ReLU 神经元死亡。若后续训练中它始终收不到正的激活前输入，就无法通过损失梯度恢复，网络的有效容量会下降。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{assets/activations.pdf}
+\caption{Sigmoid 与 ReLU 的函数图像}
+\end{figure}
+
+\newpage
+
+\section*{二. (30 points) 神经网络实战}
+
+请使用 NumPy 实现一个具有单隐藏层的全连接神经网络，
+并通过反向传播算法训练该网络，完成鸢尾花三分类任务。
+实验数据采用 \texttt{scikit-learn} 提供的
+\texttt{load\_iris} 数据集。
+该数据集包含 150 个样本，每个样本具有 4 个特征，
+类别标签为 3 种鸢尾花的品种。
+
+\begin{enumerate}
+    \item 使用 NumPy 手动实现网络的前向传播、
+    损失计算、反向传播和参数更新。（15 points）
+
+    \item 分别设置隐藏层节点数为 4、8 和 16，
+    比较网络规模对训练过程和分类性能的影响。（5 points）
+
+    \item 训练网络，绘制损失和准确率曲线，
+    比较不同学习率下的收敛情况，并分析实验结果。
+    （10 points）
+\end{enumerate}
+
+
+
+\textbf{\large 解:}
+
+\subsection*{1. NumPy 实现}
+\lstinputlisting[language=Python,basicstyle=\ttfamily\footnotesize\linespread{0.90}\selectfont,caption=前向传播、损失计算、反向传播与参数更新,firstline=22,lastline=66]{hw3_experiments.py}
+
+\newpage
+\enlargethispage{24pt}
+\begingroup
+\setlength{\intextsep}{4pt}
+\setlength{\parskip}{2pt}
+\subsection*{2. 隐藏层节点数对比}
+鸢尾花数据按 $8:2$ 分层划分（随机种子为 42），特征用训练集统计量标准化，标签采用独热编码。每组实验均训练 200 轮，批量大小为 16。
+
+固定学习率 $\eta=0.1$，比较 $h=4,8,16$。各实验共用数据划分和小批量顺序，并用同一随机种子和 Xavier 规则生成对应形状的权重。参数量为 $(4+1)h+(h+1)3=8h+3$。
+
+4、8、16 节点分别对应 35、67、131 个参数。8 节点在第 7 轮首达 $95\%$ 训练准确率，早于 4 节点的第 19 轮和 16 节点的第 24 轮。16 节点的最终训练损失最低（0.0410），训练准确率与 8 节点相同。8 节点在这次划分上正确分类了全部 30 个测试样本，4 和 16 节点各错 1 个，因此增加节点数在本次实验中降低了训练损失，但测试准确率没有随节点数单调提高。
+
+\subsection*{3. 学习率对比}
+固定隐藏层为 8 个节点，令 $\eta=0.01,0.1,1$，保持初始权重与各轮批次顺序一致。表中准确率和损失均为第 200 轮的结果，“首达”记录训练准确率首次达到 $95\%$ 的轮次。
+
+\begin{table}[H]
+\centering
+\caption{鸢尾花分类的最终结果}
+\begin{tabular}{rrrrrr}
+\toprule
+$h$ & $\eta$ & 训练损失 & 训练准确率 & 测试准确率 & 首达 $95\%$ \\
+\midrule
+4 & 0.1 & 0.0479 & 97.50\% & 96.67\% & 19 \\
+8 & 0.1 & 0.0443 & 98.33\% & 100.00\% & 7 \\
+16 & 0.1 & 0.0410 & 98.33\% & 96.67\% & 24 \\
+8 & 0.01 & 0.1324 & 96.67\% & 96.67\% & 82 \\
+8 & 1 & 0.0487 & 97.50\% & 100.00\% & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$\eta=0.01$ 时损失下降较慢，第 82 轮才首达 $95\%$ 训练准确率，最终训练损失为 0.1324。$\eta=0.1$ 在较少轮次内达到较高准确率，三组学习率中最终损失最低。$\eta=1$ 最早达到 $95\%$，随后曲线更易波动，最后 50 轮的训练损失标准差为 0.0160，约为 $\eta=0.1$ 时 0.0011 的 15 倍。两者的测试准确率均为 $100\%$。本次结果中，$0.1$ 兼顾了收敛速度和稳定性。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{assets/iris_curves.pdf}
+\caption{完整训练集的学习曲线。上排固定学习率，下排固定隐藏层节点数。}
+\end{figure}
+\endgroup
+
+\newpage
+
+
+
+\section*{三. (15 points) SVM理论探究}
+
+给定训练集
+$\mathcal{D}=\{(\boldsymbol{x}_i,y_i)\}_{i=1}^{m}$，
+其中 $\boldsymbol{x}_i\in\mathbb{R}^{d}$，
+$y_i\in\{-1,+1\}$。
+考虑如下软间隔 SVM：
+\[
+\begin{aligned}
+    \min_{\boldsymbol{w},b,\boldsymbol{\xi}}
+    \quad &
+    \frac{1}{2}\|\boldsymbol{w}\|_2^2
+    +C\sum_{i=1}^{m}\xi_i \\
+    \text{s.t.}\quad &
+    y_i(\boldsymbol{w}^{\top}\boldsymbol{x}_i+b)
+    \geq 1-\xi_i,\quad i=1,\ldots,m,\\
+    & \xi_i\geq 0,\quad i=1,\ldots,m,
+\end{aligned}
+\]
+其中 $C>0$ 为惩罚系数，
+$\xi_i$ 为第 $i$ 个样本对应的松弛变量。
+
+\begin{enumerate}
+    \item 消去松弛变量 $\boldsymbol{\xi}$，
+    将上述问题写为仅包含 $\boldsymbol{w}$ 和 $b$
+    的无约束优化问题，并指出其中使用的损失函数。
+    简要解释该损失函数在什么情况下取零。
+    （5 points）
+
+    \item 引入拉格朗日乘子，
+    推导上述软间隔 SVM 的对偶优化问题，
+    并写出对偶变量的全部约束条件。
+    （5 points）
+
+    \item 设 $\alpha_i$ 为第 $i$ 个间隔约束
+    对应的拉格朗日乘子。
+    根据 KKT 条件，分别讨论
+    $\alpha_i=0$、$0<\alpha_i<C$ 和 $\alpha_i=C$
+    时，样本点可能位于间隔边界的什么位置。
+    判断“支持向量一定被正确分类”是否成立，
+    并说明理由。（5 points）
+\end{enumerate}
+
+\textbf{\large 解:}
+
+\subsection*{1.}
+记 $s_i=y_i(\boldsymbol w^\top\boldsymbol x_i+b)$ 为有符号函数间隔。约束给出
+$\xi_i\geq\max(0,1-s_i)$，且 $C>0$，故固定 $\boldsymbol w,b$ 后应取
+$\xi_i=\max(0,1-s_i)$。消去松弛变量，得到
+\[
+\min_{\boldsymbol w,b}\ 
+\frac12\|\boldsymbol w\|_2^2+C\sum_{i=1}^m\max(0,1-s_i).
+\]
+其中 $\max(0,1-s_i)$ 是合页损失（hinge loss），当 $s_i\ge 1$，即样本落在正确类别一侧的间隔边界上或边界外时取零。
+
+\subsection*{2.}
+对约束 $1-\xi_i-s_i\leq 0$ 和 $-\xi_i\leq 0$ 分别引入 $\alpha_i\geq 0$ 和 $\mu_i\geq 0$。拉格朗日函数为
+\[
+\mathcal L=\frac12\|\boldsymbol w\|_2^2+C\sum_i\xi_i
++\sum_i\alpha_i(1-\xi_i-s_i)-\sum_i\mu_i\xi_i.
+\]
+对原变量求驻点，得到
+\[
+\boldsymbol w=\sum_i\alpha_i y_i\boldsymbol x_i,\qquad
+\sum_i\alpha_i y_i=0,\qquad C-\alpha_i-\mu_i=0.
+\]
+由最后一式和乘子非负条件得到 $0\le\alpha_i\le C$。将驻点条件代回 $\mathcal L$，与 $b$ 和 $\xi_i$ 有关的项消失，与 $\boldsymbol w$ 有关的项合并为 $-\tfrac12\|\sum_i\alpha_i y_i\boldsymbol x_i\|_2^2$。故对偶问题为
+\[
+\begin{aligned}
+\max_{\boldsymbol\alpha}\quad
+&\sum_i\alpha_i-\frac12\sum_{i,j}\alpha_i\alpha_j y_i y_j
+  \boldsymbol x_i^\top\boldsymbol x_j\\
+\text{s.t.}\quad &0\leq\alpha_i\leq C\quad(i=1,\ldots,m),\qquad
+\sum_i\alpha_i y_i=0.
+\end{aligned}
+\]
+原问题是凸问题，且 $\boldsymbol w=0,b=0,\xi_i=2$ 严格可行，故满足 Slater 条件，强对偶成立。
+
+\subsection*{3.}
+互补松弛条件为
+$\alpha_i(1-\xi_i-s_i)=0$ 和 $(C-\alpha_i)\xi_i=0$。
+\begin{itemize}
+\item $\alpha_i=0$ 时，$\xi_i=0$，因而 $s_i\geq 1$。点位于正确侧的间隔外，也可能恰在间隔边界上。
+\item $0<\alpha_i<C$ 时，$\xi_i=0$ 且 $s_i=1$，点恰在正确侧的间隔边界上。
+\item $\alpha_i=C$ 时，$s_i=1-\xi_i\leq 1$。$\xi_i=0$ 时点在间隔边界上。$0<\xi_i<1$ 时点在正确一侧的间隔内。$\xi_i=1$ 时点在决策超平面上。$\xi_i>1$ 时点落在错误一侧。
+\end{itemize}
+支持向量由 $\alpha_i>0$ 判定。由于 $\alpha_i=C$ 且 $\xi_i>1$ 的支持向量有 $s_i<0$，所以支持向量可能被误分类。
+
+\newpage
+
+\section*{四. (35 points) SVM 编程}
+
+在本题中，你将使用支持向量机（SVM）对一个非线性可分的数据集进行分类，并进一步与其他典型分类模型（BP神经网络与C4.5决策树）进行对比分析。实验数据采用 \texttt{scikit-learn} 提供的 \texttt{make\_moons} 数据集。
+
+\begin{enumerate}
+    \item 在提供的 \texttt{make\_moons} 数据集上训练一个非线性核（如 RBF 核）的支持向量机模型，并绘制分类边界。（5 points）
+
+    \item 调整正则化系数 $C$ 与 RBF 核宽度 $\gamma$，观察分类边界的变化情况，并分析参数对模型复杂度与过拟合的影响。（5 points）
+
+    \item 比较 RBF 核与线性核 SVM 的分类效果，简要说明两者在处理非线性数据时的差异原因。（5 points）
+
+    \item 在训练集上随机翻转一部分标签（例如 20\%）,比较SVM的性能变化，并分析SVM对噪声敏感的原因。（5 points）
+
+    \item 进一步在相同数据分布下分别使用原始数据集和加噪数据集进行训练与测试。
+    \begin{itemize}
+        \item 一个基于反向传播算法的多层感知机（BP 神经网络）；
+        \item 一个基于信息增益率划分的 C4.5 决策树模型。
+    \end{itemize}
+    对三种模型（SVM、BP神经网络、C4.5决策树）进行分类结果可视化与性能比较（准确率、精确率、召回率、F1分数）。（10 points）
+
+    \item 根据实验结果，从模型结构、非线性拟合能力、泛化性能和对噪声敏感度等角度，对三者的优劣进行综合分析。（5 points）
+\end{enumerate}
+
+
+
+
+\textbf{\large 解:}
+
+\subsection*{1. 数据与 RBF 核 SVM}
+使用 \texttt{make\_moons(n\_samples=600, noise=0.24, random\_state=42)} 生成双月数据。按 $75:25$ 分层划分，得到 450 个训练样本和 150 个测试样本。这里 $0.24$ 是生成数据时加入的坐标高斯噪声的标准差，各实验共用这批坐标。SVM 和 BP 网络均用训练特征拟合标准化变换。RBF 核为
+\[
+K(\boldsymbol x,\boldsymbol x')=\exp(-\gamma\|\boldsymbol x-\boldsymbol x'\|_2^2).
+\]
+使用 $C=3,\gamma=2$ 作为后续比较的固定基线。图\ref{fig:sweep}的中心子图为其决策边界。坐标轴使用原始特征单位，颜色表示模型预测的类别，散点表示测试样本的原始类别。
+
+\subsection*{2. $C$ 和 $\gamma$ 的影响}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{assets/svm_sweep.pdf}
+\caption{RBF 核 SVM 的参数对比。每格标题给出测试准确率。}
+\label{fig:sweep}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{RBF 核 SVM 的准确率，每格依次为训练集和测试集（单位为 \%）}
+\begin{tabular}{cccc}
+\toprule
+$C$ & $\gamma=0.1$ & $\gamma=2$ & $\gamma=50$ \\
+\midrule
+0.1 & 86.22 / 85.33 & 93.33 / 92.67 & 96.44 / 94.67 \\
+3 & 90.22 / 90.67 & 95.33 / 94.67 & 98.22 / 94.00 \\
+100 & 92.22 / 92.67 & 95.56 / 95.33 & 99.78 / 91.33 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+固定 $\gamma$ 时，增大 $C$ 会提高对训练样本违反间隔的惩罚，模型更倾向于贴合训练数据。固定 $C$ 时，$\gamma$ 越大，单个样本的核影响范围越小，边界越容易在局部弯折。例如，$C=0.1,\gamma=0.1$ 时边界较平滑，训练和测试准确率仅为 $86.22\%$ 和 $85.33\%$，表现出欠拟合。$C=100,\gamma=50$ 时可见局部小区域，训练准确率升至 $99.78\%$，测试准确率降至 $91.33\%$。同一 $C$ 下 $\gamma=2$ 的测试准确率为 $95.33\%$，表明过于局部的拟合在这次实验中损害了泛化。
+
+\subsection*{3. RBF 核与线性核}
+取相同的 $C=3$，原始标签训练下，线性核和 RBF 核的测试准确率分别为 $87.33\%$ 和 $94.67\%$，相差约 $7.33$ 个百分点。线性核给出一条直线，难以沿着两条月牙的弯曲间隙切分。RBF 核按样本距离计算局部相似度，允许决策边界随月牙形状弯曲。
+
+\subsection*{4. 训练标签噪声}
+使用固定随机种子 314，在 450 个训练样本中无放回抽取 90 个，将标签 $y$ 改为 $1-y$。保留测试标签，重新训练相同参数的 SVM，以衡量训练标签翻转对原任务泛化的影响。
+
+基线 RBF SVM 的测试准确率保持在 $94.67\%$，线性 SVM 从 $87.33\%$ 降至 $85.33\%$。基线 RBF SVM 对实际训练标签的拟合准确率由 $95.33\%$ 降至 $77.33\%$。翻转后的样本可能处在新标签所对应决策区域的另一侧，产生较大的合页损失，并成为影响决策边界的支持向量。较大的 $C$ 会增加模型拟合这些点的压力，较大的 $\gamma$ 则允许边界在它们附近弯折。作为对照，$C=100,\gamma=50$ 时，训练标签翻转后模型对加噪训练标签的准确率为 $98.89\%$，对原始测试标签的准确率从 $91.33\%$ 降到 $65.33\%$，显示这组参数对噪声更敏感。
+
+\subsection*{5. BP 网络、C4.5 决策树与性能对比}
+\textbf{BP 神经网络。}用两层隐藏层 $(10,10)$ 的多层感知机，隐藏层使用 ReLU，二分类输出使用 Logistic 函数。通过反向传播计算梯度，采用 Adam 更新，学习率初值为 0.01，批量大小为 32，$L_2$ 正则参数为 0.01，最多迭代 1500 轮。
+
+\textbf{C4.5 决策树。}手动实现连续特征的信息增益率划分。令候选阈值将当前样本集 $D$ 分为 $D_L,D_R$，记 $p_j=|D_j|/|D|$，则
+\[
+\begin{aligned}
+\operatorname{Gain}&=H(D)-\sum_{j\in\{L,R\}}p_j H(D_j),\\
+\operatorname{SplitInfo}&=-\sum_{j\in\{L,R\}}p_j\log_2p_j,\\
+\operatorname{GainRatio}&=\operatorname{Gain}/\operatorname{SplitInfo}.
+\end{aligned}
+\]
+每个特征用相邻不同取值的中点作为候选阈值，保留信息增益最大的阈值。再在信息增益达到候选均值且为正的特征中选择增益率最大的划分。实验使用面向本题二分类数据的实现，预剪枝限制为最大深度 6、每叶至少 8 个样本，叶节点输出多数类。划分准则见 Quinlan (1996), \textit{Improved Use of Continuous Attributes in C4.5}。
+
+正类规定为 $y=1$，精确率为 $TP/(TP+FP)$，召回率为 $TP/(TP+FN)$，F1 为两者的调和平均。表\ref{tab:moons}中的测试指标均以原始标签为准，训练准确率以各自实际使用的训练标签为准。
+
+\begin{table}[H]
+\centering
+\caption{双月分类结果（测试集标签保持原样，单位为 \%）}
+\label{tab:moons}
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+训练标签 & 模型 & 训练准确率 & 测试准确率 & 精确率 & 召回率 & F1 \\
+\midrule
+原始 & RBF SVM & 95.33 & 94.67 & 94.67 & 94.67 & 94.67 \\
+原始 & 线性 SVM & 86.44 & 87.33 & 85.00 & 90.67 & 87.74 \\
+原始 & BP 网络 & 95.78 & 94.67 & 94.67 & 94.67 & 94.67 \\
+原始 & C4.5 & 96.44 & 95.33 & 92.50 & 98.67 & 95.48 \\
+\midrule
+翻转 20\% & RBF SVM & 77.33 & 94.67 & 94.67 & 94.67 & 94.67 \\
+翻转 20\% & 线性 SVM & 72.22 & 85.33 & 83.54 & 88.00 & 85.71 \\
+翻转 20\% & BP 网络 & 78.00 & 92.00 & 88.89 & 96.00 & 92.31 \\
+翻转 20\% & C4.5 & 78.89 & 86.00 & 87.50 & 84.00 & 85.71 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{assets/moons_models.pdf}
+\caption{上排用原始训练标签，下排翻转 20\% 的训练标签。两排散点均为同一组按原始标签着色的测试样本。}
+\end{figure}
+
+为考察测试标签本身含噪的情形，另用种子 271 独立翻转 30 个测试标签。表\ref{tab:moons-noisy}对已经在加噪训练集上拟合的模型，用这组加噪测试标签计算指标。这些指标同时受到预测错误和测试标签翻转的影响。
+
+\begin{table}[H]
+\centering
+\caption{训练与测试标签均翻转 20\% 时的测试结果（单位为 \%）}
+\label{tab:moons-noisy}
+\begin{tabular}{lrrrr}
+\toprule
+模型 & 准确率 & 精确率 & 召回率 & F1 \\
+\midrule
+RBF SVM & 74.67 & 66.67 & 79.37 & 72.46 \\
+线性 SVM & 68.00 & 59.49 & 74.60 & 66.20 \\
+BP 网络 & 73.33 & 64.20 & 82.54 & 72.22 \\
+C4.5 & 71.33 & 63.89 & 73.02 & 68.15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{6. 综合分析}
+RBF SVM 的核函数允许弯曲且相对平滑的边界。基线在训练标签翻转后仍保持 $94.67\%$ 的测试准确率，说明此处的 $C$ 与 $\gamma$ 允许模型忽略部分错误标签。参数过大时，模型也会拟合局部噪声。
+
+BP 网络由多层可学习的仿射变换和 ReLU 组成，可形成分段线性的复杂边界。它在原始训练集上与基线 RBF SVM 的准确率相同，训练标签加噪后为 $92.00\%$。由于错误标签也参与交叉熵梯度计算，模型在部分区域的预测发生偏移，表现为精确率由 $94.67\%$ 降至 $88.89\%$。
+
+C4.5 树由轴对齐的阈值规则组成，容易读出预测路径，但边界呈阶梯状。原始训练标签下其测试准确率为 $95.33\%$，训练标签加噪后降至 $86.00\%$，是三种主要模型中降幅最大的。标签翻转会改变候选分裂的熵和叶节点的多数类，浅层阈值改变也会影响其下的整片区域。原始训练标签下 C4.5 比另外两种模型仅多判对 1 个测试样本。上述排序与本次数据划分、噪声位置和参数设置有关。
+
+\paragraph{复现。}
+随附的 \texttt{hw3\_experiments.py} 可直接运行，生成四张图并在终端输出各组指标。实验使用 NumPy 2.5.4、scikit-learn 1.9.1、Matplotlib 3.11.2。
+
+\end{document}
